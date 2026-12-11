@@ -1066,10 +1066,10 @@ export const MIGRATIONS: readonly string[] = [
       match_id, match_game, match_games)
     SELECT game_id, game, ended_at, log, CASE WHEN agents > 0 OR takeover = 1 THEN agent_log END, ending, winner, reason,
       started_at,
-      CASE WHEN game = 'keywords' AND setup IS NOT NULL THEN json_set(json_remove(setup, '$.language'), '$.cards', (
+      CASE WHEN game = 'keywords' AND setup IS NOT NULL THEN json_set(json_remove(setup, '$.language'), '$.cards', json((
         SELECT json_group_array(json_set(card.value, '$.custom', json('false')) ORDER BY card.key)
         FROM json_each(replays.setup, '$.cards') AS card
-      )) ELSE setup END,
+      ))) ELSE setup END,
       accounts, guests, agents, takeover, in_match, practice, language, fields, version, rules, words,
       (SELECT match_id FROM game_records WHERE game_records.game_id = replays.game_id),
       (SELECT match_game FROM game_records WHERE game_records.game_id = replays.game_id),
@@ -1083,11 +1083,11 @@ export const MIGRATIONS: readonly string[] = [
     SELECT match_id, account_id, dense_rank() OVER (PARTITION BY match_id ORDER BY account_id) AS number
     FROM (SELECT DISTINCT g.match_id, p.account_id FROM replays AS g
       JOIN game_players AS p ON p.game_id = g.game_id WHERE g.match_id IS NOT NULL);
-  UPDATE replays SET log = json_set(log, '$.match', json_object('numbers', (
+  UPDATE replays SET log = json_set(log, '$.match', json_object('numbers', json((
     SELECT json_group_object(p.player_id, n.number) FROM game_players AS p
     JOIN match_numbers AS n ON n.match_id = replays.match_id AND n.account_id = p.account_id
     WHERE p.game_id = replays.game_id
-  ))) WHERE match_id IS NOT NULL;
+  )))) WHERE match_id IS NOT NULL;
   DROP TABLE match_numbers;
 
   CREATE TABLE new_game_records (
